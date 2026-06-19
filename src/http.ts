@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import type { Catalog, Operation } from "./catalog.js";
 import type { Config } from "./config.js";
+import type { RequestValidator } from "./validate.js";
 
 export interface ExecuteResult {
   status: number;
@@ -17,7 +18,7 @@ export class EtsyClient {
   /** Live access token, kept in memory so refreshes survive within the process. */
   private accessToken?: string;
 
-  constructor(private cfg: Config, private catalog: Catalog) {
+  constructor(private cfg: Config, private catalog: Catalog, private validator: RequestValidator) {
     this.accessToken = cfg.accessToken;
   }
 
@@ -130,6 +131,21 @@ export class EtsyClient {
   }
 
   async execute(op: Operation, params: Record<string, unknown>): Promise<ExecuteResult> {
+    // Pre-flight: block anything that doesn't conform to the OpenAPI spec
+    // before it ever hits the network.
+    const violations = this.validator.validate(op, params);
+    if (violations.length > 0) {
+      return {
+        status: 0,
+        ok: false,
+        data: {
+          error: "Request does not conform to the Etsy OpenAPI schema; not sent.",
+          operationId: op.operationId,
+          validationErrors: violations,
+        },
+      };
+    }
+
     const filePath = typeof params.file_path === "string" ? params.file_path : undefined;
     const { pathParams, queryParams, body } = this.routeParams(op, params);
 

@@ -8,12 +8,14 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { loadConfig } from "./config.js";
 import { loadCatalog } from "./catalog.js";
 import { EtsyClient } from "./http.js";
+import { RequestValidator } from "./validate.js";
 import { registerTools } from "./tools.js";
 
 async function main() {
   const config = loadConfig();
   const catalog = loadCatalog();
-  const client = new EtsyClient(config, catalog);
+  const validator = new RequestValidator(catalog);
+  const client = new EtsyClient(config, catalog, validator);
 
   const server = new McpServer(
     {

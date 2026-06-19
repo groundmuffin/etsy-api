@@ -31,25 +31,40 @@ harness and it hits the network — it reads `.env` (gitignored) at the project 
 
 ## Architecture
 
-The flow is: spec → catalog (in-memory `Operation[]`) → tools (search + execute) → HTTP client.
+The flow is: spec → catalog (in-memory `Operation[]`) → tools (search + execute) → validate → HTTP client.
 
 - **`src/catalog.ts`** — `loadCatalog()` parses `3.0.0.json` once (cached) into a flat
   `Operation[]` + `byId` map. It resolves `$ref`s (`deref`, with a cycle guard), reads each
   operation's *own* `security` block to collect OAuth2 `scopes` / `requiresOAuth`, splits
-  parameters into path/query, and extracts request-body fields plus the body content type. The
-  spec is located relative to the compiled file: `dist/catalog.js` → `../3.0.0.json`, so the
-  spec must ship alongside `dist/` (it's in `package.json` `files`).
+  parameters into path/query, and extracts request-body fields plus the body content type. It
+  also stores the **fully-resolved JSON Schema** per parameter (`ParamInfo.schema`) and for the
+  request body (`Operation.bodySchema`) via `resolveSchema`, which deep-inlines every `$ref`
+  (cycle → accept-any), translates OpenAPI-3.0-isms (`nullable` → `"null"` type union, drops
+  `x-`/annotation keywords), and strips `format: binary` (file) properties from the body schema.
+  These are what the validator compiles. The spec is located relative to the compiled file:
+  `dist/catalog.js` → `../3.0.0.json`, so the spec must ship alongside `dist/` (it's in
+  `package.json` `files`).
 - **`src/tools.ts`** — registers exactly **two generic tools** that cover all 103 operations:
   `etsy_search_actions` (ranked keyword search over operationId/summary/path/tags) and
   `etsy_execute_action` (run any operationId with a *flat* `params` object). Plus a `PROMOTED`
   list of ~8 operations exposed as first-class named tools (`etsy_get_me`, `etsy_get_shop`, …)
   with real typed input schemas, so common tasks skip the search step. To promote another
   operation, add `{ id, tool }` to `PROMOTED`.
-- **`src/http.ts`** — `EtsyClient.execute(op, params)`. `routeParams` buckets the flat params
-  into path/query/body by matching the operation's declared param names; **anything not a known
-  path/query param becomes a body field**. Builds the body per content type
-  (`x-www-form-urlencoded` is Etsy's default for writes, `application/json`, or
-  `multipart/form-data`). On a `401` it attempts a single refresh-token-and-retry.
+- **`src/validate.ts`** — `RequestValidator` does **pre-flight schema validation** so every
+  generated request is guaranteed to conform to the OpenAPI definition before it's sent. It
+  compiles the catalog's resolved schemas with Ajv (`coerceTypes` on — form/query values travel
+  as strings; `strict:false` — tolerate leftover OpenAPI keywords) and, per call: rejects
+  **unknown** params/body keys (strict), enforces **required** path/query params and body fields,
+  and validates every value (types, enums, ranges, patterns, nested shapes). Validators are
+  cached per operation/param. Returns a list of human-readable violations; empty = conforms.
+- **`src/http.ts`** — `EtsyClient.execute(op, params)`. **First runs `validator.validate`; any
+  violation blocks the request** and returns `{ status: 0, ok: false, data: { validationErrors } }`
+  without touching the network. Otherwise `routeParams` buckets the flat params into
+  path/query/body by matching the operation's declared param names (**anything not a known
+  path/query param becomes a body field** — the validator has already rejected genuinely unknown
+  keys). Builds the body per content type (`x-www-form-urlencoded` is Etsy's default for writes,
+  `application/json`, or `multipart/form-data`). On a `401` it attempts a single
+  refresh-token-and-retry.
 - **`src/config.ts`** — env → `Config`. `clientId` (used for OAuth refresh) is derived as the
   part of `ETSY_API_KEY` before any `:`.
 - **`src/index.ts`** — wires config + catalog + client into `McpServer` over stdio. Logs to
