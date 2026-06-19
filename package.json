@@ -1,0 +1,30 @@
+{
+  "name": "etsy-api",
+  "version": "0.1.0",
+  "description": "MCP server wrapping the Etsy Open API v3, generated from its OpenAPI spec.",
+  "type": "module",
+  "bin": {
+    "etsy-api": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "3.0.0.json"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch",
+    "prepare": "tsc"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.18.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}
