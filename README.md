@@ -1,8 +1,9 @@
 # etsy-api
 
-A local [MCP](https://modelcontextprotocol.io) server that wraps the **Etsy Open API v3**
+A stdio [MCP](https://modelcontextprotocol.io) server that wraps the **Etsy Open API v3**
 (all 103 operations), generated from `3.0.0.json`. Built with the official TypeScript MCP SDK,
-runs over stdio for a single Etsy shop owner.
+for a single Etsy shop owner. Published on npm as
+[`etsy-api`](https://www.npmjs.com/package/etsy-api) — run it with `npx -y etsy-api`.
 
 ## Tools
 
@@ -45,23 +46,22 @@ The server reads three environment variables (passed via the MCP host's `env` bl
 - 71 operations need a user OAuth token with the right per-operation scope; each tool
   reads its own required scope from the spec.
 
-## Register with Claude
+## Register with your agent
 
-### Claude Desktop — `claude_desktop_config.json`
+This is a standard **stdio** MCP server, so any MCP-capable agent can run it. The shape is the
+same everywhere — launch `npx -y etsy-api` and pass the three Etsy env vars. Pick your client below.
+
+> **Prerequisite:** [Node.js](https://nodejs.org) 20+ on `PATH` (provides `npx`).
+> **Windows:** if `npx` isn't found, set `"command": "cmd"` and `"args": ["/c", "npx", "-y", "etsy-api"]`.
+> **Local checkout instead of npm?** Swap the command for `"node"` with args `["/absolute/path/to/etsy-api/dist/index.js"]`.
+
+The env block is identical for every client:
 
 ```jsonc
-{
-  "mcpServers": {
-    "etsy": {
-      "command": "npx",
-      "args": ["-y", "etsy-api"],
-      "env": {
-        "ETSY_API_KEY": "<your keystring>",
-        "ETSY_ACCESS_TOKEN": "<oauth access token>",
-        "ETSY_REFRESH_TOKEN": "<oauth refresh token>"
-      }
-    }
-  }
+"env": {
+  "ETSY_API_KEY": "<your keystring>",
+  "ETSY_ACCESS_TOKEN": "<oauth access token>",
+  "ETSY_REFRESH_TOKEN": "<oauth refresh token>"
 }
 ```
 
@@ -75,7 +75,82 @@ claude mcp add etsy \
   -- npx -y etsy-api
 ```
 
-> Running from a local checkout? Swap the command for `node /absolute/path/to/dist/index.js`.
+Add `--scope project` to write a shared `.mcp.json` in the repo instead of your user config.
+Verify with `claude mcp list`.
+
+### Claude Desktop
+
+Edit `claude_desktop_config.json` (**Settings → Developer → Edit Config**, or
+`~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows), then restart the app:
+
+```jsonc
+{
+  "mcpServers": {
+    "etsy": {
+      "command": "npx",
+      "args": ["-y", "etsy-api"],
+      "env": { "ETSY_API_KEY": "...", "ETSY_ACCESS_TOKEN": "...", "ETSY_REFRESH_TOKEN": "..." }
+    }
+  }
+}
+```
+
+### Cursor
+
+Create `.cursor/mcp.json` in your project (or `~/.cursor/mcp.json` for all projects). Same
+`mcpServers` schema as Claude Desktop above. Enable it under **Settings → MCP**.
+
+### Windsurf
+
+Edit `~/.codeium/windsurf/mcp_config.json` (**Settings → Cascade → MCP Servers → Manage**).
+Same `mcpServers` schema as Claude Desktop above; click refresh after saving.
+
+### VS Code (GitHub Copilot Agent mode)
+
+Create `.vscode/mcp.json`. Note VS Code uses `servers` (not `mcpServers`) and a `type` field:
+
+```jsonc
+{
+  "servers": {
+    "etsy": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "etsy-api"],
+      "env": { "ETSY_API_KEY": "...", "ETSY_ACCESS_TOKEN": "...", "ETSY_REFRESH_TOKEN": "..." }
+    }
+  }
+}
+```
+
+Or run `code --add-mcp '{"name":"etsy","command":"npx","args":["-y","etsy-api"]}'` and add env in the UI.
+
+### Cline / Roo Code (VS Code extensions)
+
+Open the extension's **MCP Servers → Configure** panel (writes `cline_mcp_settings.json`). Same
+`mcpServers` schema as Claude Desktop above.
+
+### Zed
+
+In `settings.json`, Zed uses `context_servers`:
+
+```jsonc
+{
+  "context_servers": {
+    "etsy": {
+      "command": { "path": "npx", "args": ["-y", "etsy-api"] },
+      "env": { "ETSY_API_KEY": "...", "ETSY_ACCESS_TOKEN": "...", "ETSY_REFRESH_TOKEN": "..." }
+    }
+  }
+}
+```
+
+### Any other MCP client
+
+Run the binary directly over stdio with the three env vars set:
+
+```bash
+ETSY_API_KEY=... ETSY_ACCESS_TOKEN=... ETSY_REFRESH_TOKEN=... npx -y etsy-api
+```
 
 ## Architecture
 

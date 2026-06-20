@@ -4,12 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A local **MCP server (stdio)** that wraps the entire **Etsy Open API v3** (103 operations),
+A stdio **MCP server** that wraps the entire **Etsy Open API v3** (103 operations),
 written in TypeScript against the official `@modelcontextprotocol/sdk`. The whole tool surface
 is *generated from the spec at startup* — `3.0.0.json` is the source of truth, not the code, so
 the operation list, parameters, scopes, and body schemas stay in sync by re-reading the spec.
 
-There are no commits yet (`master`, everything untracked).
+Published to npm as [`etsy-api`](https://www.npmjs.com/package/etsy-api); MCP hosts launch it
+on demand with `npx -y etsy-api` (the `bin` is `dist/index.js`). Source lives at
+`github.com/groundmuffin/etsy-api` (`master`).
 
 ## Commands
 
@@ -23,6 +25,10 @@ npm start              # node dist/index.js (needs ETSY_API_KEY in env)
 node scripts/live-test.mjs                      # defaults to getMe
 node scripts/live-test.mjs getShop shop_id=14440875
 node scripts/live-test.mjs <operationId> key=value key=value...
+
+# Publish a new release to npm (npm publish runs prepublishOnly = build + test first):
+npm version patch          # bump version, commit, tag
+npm publish --otp=<code>   # npm requires a 2FA one-time code to publish
 ```
 
 There is no unit-test suite or linter configured. `scripts/live-test.mjs` is the only test
