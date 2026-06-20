@@ -1,8 +1,28 @@
 {
   "name": "etsy-api",
   "version": "0.1.0",
-  "description": "MCP server wrapping the Etsy Open API v3, generated from its OpenAPI spec.",
+  "description": "MCP server wrapping the Etsy Open API v3 (all 103 operations), generated from its OpenAPI spec.",
   "type": "module",
+  "license": "MIT",
+  "author": "PhotoTailors <cosmin@phototailors.com>",
+  "homepage": "https://github.com/groundmuffin/etsy-api#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/groundmuffin/etsy-api.git"
+  },
+  "bugs": {
+    "url": "https://github.com/groundmuffin/etsy-api/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "modelcontextprotocol",
+    "etsy",
+    "etsy-api",
+    "openapi",
+    "claude",
+    "ai"
+  ],
   "bin": {
     "etsy-api": "dist/index.js"
   },
@@ -15,7 +35,8 @@
     "start": "node dist/index.js",
     "dev": "tsc --watch",
     "test": "npm run build && node scripts/validate-test.mjs",
-    "prepare": "tsc"
+    "prepare": "tsc",
+    "prepublishOnly": "npm run build && npm test"
   },
   "engines": {
     "node": ">=20"

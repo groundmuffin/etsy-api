@@ -1,4 +1,4 @@
-# etsy-mcp
+# etsy-api
 
 A local [MCP](https://modelcontextprotocol.io) server that wraps the **Etsy Open API v3**
 (all 103 operations), generated from `3.0.0.json`. Built with the official TypeScript MCP SDK,
@@ -18,11 +18,17 @@ named tools for everyday tasks so common actions don't need a discovery step.
 Typical flow: ask `etsy_search_actions("mark order as shipped")`, take the returned
 `operationId`, then call `etsy_execute_action` with it.
 
-## Setup
+## Install
+
+The server is published to npm and runs over stdio. The easiest path is to let your MCP
+host launch it on demand with `npx` (see [Register with Claude](#register-with-claude)) —
+no manual install needed.
+
+To run from a local checkout instead:
 
 ```bash
-npm install
-npm run build
+npm install      # builds to dist/ via the prepare script
+npm start        # needs ETSY_API_KEY in env
 ```
 
 ## Credentials
@@ -47,8 +53,8 @@ The server reads three environment variables (passed via the MCP host's `env` bl
 {
   "mcpServers": {
     "etsy": {
-      "command": "node",
-      "args": ["/Users/vadim/Projects/etsy-mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "etsy-api"],
       "env": {
         "ETSY_API_KEY": "<your keystring>",
         "ETSY_ACCESS_TOKEN": "<oauth access token>",
@@ -62,9 +68,14 @@ The server reads three environment variables (passed via the MCP host's `env` bl
 ### Claude Code
 
 ```bash
-claude mcp add etsy -- node /Users/vadim/Projects/etsy-mcp/dist/index.js
-# then set the env vars on the entry, or use --env flags
+claude mcp add etsy \
+  --env ETSY_API_KEY=<your keystring> \
+  --env ETSY_ACCESS_TOKEN=<oauth access token> \
+  --env ETSY_REFRESH_TOKEN=<oauth refresh token> \
+  -- npx -y etsy-api
 ```
+
+> Running from a local checkout? Swap the command for `node /absolute/path/to/dist/index.js`.
 
 ## Architecture
 
