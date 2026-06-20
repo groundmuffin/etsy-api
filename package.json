@@ -1,6 +1,6 @@
 {
   "name": "etsy-api",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server wrapping the Etsy Open API v3 (all 103 operations), generated from its OpenAPI spec.",
   "type": "module",
   "license": "MIT",
